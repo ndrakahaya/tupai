@@ -1,0 +1,2 @@
+about = "A rename that reaches into several files and a string"
+prompt = "Rename the function `calc` in shop/prices.py to `total_price`, everywhere it is used. Do not leave an alias behind."

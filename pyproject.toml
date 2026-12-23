@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tupai"
+description = "A small, cache-first coding agent for the terminal. Built for fast open models, with zero dependencies."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "ndrakahaya" }]
+keywords = ["coding-agent", "ai", "cli", "llm", "deepseek", "openai-compatible", "mcp"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Natural Language :: Indonesian",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development",
+  "Typing :: Typed",
+]
+dependencies = []
+dynamic = ["version"]
+
+[project.scripts]
+tupai = "tupai.cli:main"
+
+[project.urls]
+Repository = "https://github.com/ndrakahaya/tupai"
+Issues = "https://github.com/ndrakahaya/tupai/issues"
+Changelog = "https://github.com/ndrakahaya/tupai/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["mypy==2.3.1", "pytest==9.1.1", "ruff==0.16.9"]
+
+[tool.setuptools.dynamic]
+version = { attr = "tupai.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tupai = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["evals/tasks"] # these are inputs, not code of ours
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PT", "RET", "RUF", "SIM", "UP"]
+ignore = [
+  "RUF001", # the interface uses typographic characters on purpose
+  "RUF003",
+]
+
+[tool.mypy]
+strict = true
+files = ["src", "evals"]
+exclude = ["evals/tasks/"]

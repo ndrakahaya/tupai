@@ -1,0 +1,3 @@
+# Settings for tupai itself. See docs/configuration.md.
+verify = "python3 -m pytest"
+protect = ["evals/tasks/*/start/*", "assets/*"]

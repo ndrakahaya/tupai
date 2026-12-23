@@ -1,0 +1,2 @@
+about = "One value in a file with tabs and Windows line endings, and nothing else"
+prompt = "Raise the request timeout in config/server.ini from 30 to 45 seconds."

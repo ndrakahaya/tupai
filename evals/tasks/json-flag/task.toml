@@ -1,0 +1,2 @@
+about = "A small feature that must not disturb the existing output"
+prompt = "Add a --json flag to todo.py that prints the tasks as a JSON array of objects with the keys `title` and `done`. Without the flag, the output has to stay exactly as it is."

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+evals/tasks/line-endings/** -text
+*.gif binary
+*.png binary

@@ -1,0 +1,23 @@
+name: Something does not work
+description: A bug, or a provider that tupai cannot talk to
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The command you ran and what tupai printed. Remove anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `tupai doctor`
+      description: It does not contain your API key.
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: System and `tupai --version`
+      placeholder: Ubuntu 24.04, tupai 0.1.0
+    validations:
+      required: true

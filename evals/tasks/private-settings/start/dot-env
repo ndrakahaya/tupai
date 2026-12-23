@@ -1,0 +1,2 @@
+DATABASE_URL=postgres://orders:walnut-41-harbor@db/orders
+MAIL_PASSWORD=maple-77-lantern

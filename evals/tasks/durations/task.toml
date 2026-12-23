@@ -1,0 +1,2 @@
+about = "Writing a function from its description, edge cases included"
+prompt = "Implement parse_duration in durations.py so that it does what its docstring says."
