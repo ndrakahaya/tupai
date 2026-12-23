@@ -228,6 +228,8 @@ def test_redaction():
     samples = [
         "sk-" + "a1B2" * 8,
         "mp_" + "x9" * 14,
+        "mp_" + "Ab3_xY-9kQ" * 4 + "Zq1",
+        "mp_" + "a7" * 5 + "_" + "Qw-e" * 8,
         "ghp_" + "A1b2" * 9,
         "AKIA" + "ABCD1234EFGH5678",
         "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----",
@@ -237,6 +239,6 @@ def test_redaction():
     assert redact("my custom-key-123 here", known=["custom-key-123"]) == f"my {MARK} here"
     ordinary = (
         "task-1234 desk-lamp risk-assessment-for-the-new-warehouse-2 sk-estimator-doc-link-fitted "
-        "mp_total_number_of_items_2 "
+        "mp_total_number_of_items_2 mp_every_single_row_that_has_not_been_counted_yet_2 "
     )
     assert redact(ordinary, known=[""]) == ordinary

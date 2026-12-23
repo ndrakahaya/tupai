@@ -22,8 +22,9 @@ _VARIABLE = re.compile(
 )
 _VALUES = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)"
-    r"|\b(?:sk|pk|rk)-(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{20,}"
-    r"|\bmp_[A-Za-z0-9]{24,}"
+    r"|\b(?:sk|pk|rk)-(?=[a-z_-]*[A-Z\d])[A-Za-z0-9_-]{20,}"
+    # Malibu keys are URL-safe base64, so an underscore or a dash can come at any point.
+    r"|\bmp_(?:(?=[a-z\d_-]*[A-Z])[A-Za-z0-9_-]{40,}|[A-Za-z0-9]{24,})"
     r"|\bgh[pousr]_[A-Za-z0-9]{36,}"
     r"|\bgithub_pat_[A-Za-z0-9_]{40,}"
     r"|\bglpat-[A-Za-z0-9_-]{20,}"

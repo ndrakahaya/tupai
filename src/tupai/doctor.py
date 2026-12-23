@@ -77,21 +77,23 @@ def _round_trip(client: ChatClient, config: Config, report: Report) -> bool:
         {"role": "user", "content": "What is 1234 + 4321? Use the tool, then state the result."},
     ]
     echo = client.provider.echo_reasoning
-    started = time.monotonic()
-    first_token: list[float] = []
+    tag = f"tupai-doctor-{time.time_ns()}"
 
-    def ask() -> Reply:
-        body = {"model": config.model, "messages": messages, "tools": [_TOOL]}
-        return client.stream(
-            body,
-            conversation=f"tupai-doctor-{int(started)}",
-            on_delta=lambda kind, text: first_token.append(time.monotonic() - started),
+    def ask() -> tuple[Reply, float]:
+        """One reply, and how long its first token took."""
+        sent = time.monotonic()
+        arrived: list[float] = []
+        reply = client.stream(
+            {"model": config.model, "messages": messages, "tools": [_TOOL]},
+            conversation=tag,
+            on_delta=lambda kind, text: arrived.append(time.monotonic()),
+            on_retry=lambda err, wait: report(None, "Busy", f"{err}; trying again in {wait:.0f}s"),
         )
+        return reply, (arrived[0] if arrived else time.monotonic()) - sent
 
     try:
-        reply = ask()
-        waited = f"first token after {first_token[0]:.1f}s" if first_token else "no text"
-        report(True, "Streaming", waited)
+        reply, waited = ask()
+        report(True, "Streaming", f"first token after {waited:.1f}s")
         if not reply.tool_calls:
             report(False, "Tool calls", "the model answered without calling the tool")
             return False
@@ -99,13 +101,14 @@ def _round_trip(client: ChatClient, config: Config, report: Report) -> bool:
         report(True, "Tool calls", f"{call.name}({call.arguments})")
         messages.append(reply.to_message(echo_reasoning=echo))
         messages.append({"role": "tool", "tool_call_id": call.id, "content": "5555"})
-        reply = ask()
+        reply, waited = ask()
     except ApiError as err:
         hint = advice(err, client.provider)
         report(False, "Request", f"{err}{f' {hint}' if hint else ''}")
         return False
     said = "5555" in reply.content.replace(",", "").replace(".", "")
-    report(said, "Tool results", "read back correctly" if said else f"answered {reply.content!r}")
+    detail = f"read back correctly, first token after {waited:.1f}s"
+    report(said, "Tool results", detail if said else f"answered {reply.content!r}")
     cached = reply.usage.cached
     share = f"{cached} of {reply.usage.prompt} prompt tokens on the second request"
     report(True if cached else None, "Prompt cache", share if cached else "no hit reported")

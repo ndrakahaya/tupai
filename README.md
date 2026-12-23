@@ -136,9 +136,12 @@ checkouts. [SECURITY.md](SECURITY.md) lists the known gaps.
 ## Status
 
 This is version 0.1, and it is new. The tests drive the whole agent against a local server that
-speaks the same protocol. They run on Linux with every change, and on macOS from time to time. It
-has not been run against a live provider yet, so start with `tupai doctor`, and please
-[open an issue](https://github.com/ndrakahaya/tupai/issues) with its output, good or bad.
+speaks the same protocol. They run on Linux with every change, and on macOS from time to time.
+
+On 24 December 2026, `tupai doctor` passed on Malibu with `glm-5.3-flash-uncensored`: streaming, tool
+calls and tool results work, and 1,244 of the 1,278 prompt tokens in the second request came from
+cache. Other models, the default one included, and other providers have not been tried yet. Please
+[open an issue](https://github.com/ndrakahaya/tupai/issues) with your output, good or bad.
 
 There are no benchmark results yet. [Eight evaluation tasks](evals/README.md) are ready to run,
 among them a file with planted instructions and a password lying around. Next up:

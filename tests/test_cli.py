@@ -154,11 +154,14 @@ def test_models_lists_prices(project: Path, tmp_path: Path):
 
 
 def test_doctor_passes_a_working_provider_and_fails_a_broken_one(project: Path):
-    good = [Step(calls=[("add", {"a": 1234, "b": 4321})]), Step("The sum is 5,555.")]
+    busy = Step(status=503, error={"message": "no provider is free"}, headers={"Retry-After": "0"})
+    good = [busy, Step(calls=[("add", {"a": 1234, "b": 4321})]), Step("The sum is 5,555.")]
     with ScriptedApi(good) as api:
         done = tupai("doctor", "--base-url", api.base_url, "-m", "scripted", cwd=project)
     assert done.returncode == 0, done.stdout
+    assert "– Busy          no provider is free; trying again in 0s" in done.stdout
     assert "✓ Tool calls    add(" in done.stdout
+    assert re.search(r"✓ Tool results  read back correctly, first token after \d", done.stdout)
     assert "✓ Prompt cache" in done.stdout
     with ScriptedApi([Step("5555")]) as api:
         done = tupai("doctor", "--base-url", api.base_url, "-m", "scripted", cwd=project)

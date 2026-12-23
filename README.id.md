@@ -93,9 +93,11 @@ hanya di container atau salinan proyek yang boleh rusak. Rinciannya di [SECURITY
 
 ## Status
 
-Ini versi 0.1 dan masih baru. tupai sudah dites dengan server tiruan, tetapi belum dengan penyedia
-sungguhan, dan belum ada hasil benchmark. Mulailah dengan `tupai doctor`, lalu silakan
-[buka issue](https://github.com/ndrakahaya/tupai/issues) dengan hasilnya, boleh dalam bahasa
+Ini versi 0.1 dan masih baru. Pada 24 Desember 2026, `tupai doctor` lolos di Malibu dengan
+`glm-5.3-flash-uncensored`: streaming, panggilan tool, dan hasil tool berjalan, dan 1.244 dari 1.278
+token prompt di permintaan kedua diambil dari cache. Model lain, termasuk model bawaannya, dan
+penyedia lain belum dicoba. Belum ada juga hasil benchmark. Silakan
+[buka issue](https://github.com/ndrakahaya/tupai/issues) dengan hasilmu, boleh dalam bahasa
 Indonesia.
 
 Lisensi MIT. tupai adalah proyek independen dan tidak berafiliasi dengan Malibu atau DeepSeek.

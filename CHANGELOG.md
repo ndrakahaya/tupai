@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-24)
+
+- Fixed: Malibu keys with a dash or an underscore in them were not blanked when they appeared in a
+  file or in command output. The key tupai itself uses was always blanked.
+- `tupai doctor` says when it had to wait for a busy provider, and times both requests, so a slow
+  start can be told from a slow model
+- First check against a live provider: Malibu with `glm-5.3-flash-uncensored`
+
 ## 0.1.0 (2026-12-23)
 
 The first release.

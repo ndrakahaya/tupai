@@ -42,8 +42,24 @@ the only place to edit.
 ## Checking it
 
 `tupai doctor` makes two small requests and reports on streaming, tool calls, tool results and the
-prompt cache. Its output is the most useful thing to put in a bug report. It does not contain your
-key.
+prompt cache. This is from a run on 24 December 2026, with tupai 0.1.0 on an Ubuntu server:
+
+```text
+$ tupai doctor -m glm-5.3-flash-uncensored
+✓ Python        3.12.3
+✓ git           optional, for listing files
+✓ API key       found for malibu
+✓ Model         glm-5.3-flash-uncensored · 200,000 tokens of context · $0.096 in, $0.024 cached, $0.32 out
+✓ Streaming     first token after 45.4s
+✓ Tool calls    add({"a":1234,"b":4321})
+✓ Tool results  read back correctly
+✓ Prompt cache  1244 of 1278 prompt tokens on the second request
+```
+
+The first token took long in that run. Since 0.1.1, `doctor` also times the second request and says
+when it had to wait for a busy provider, which shows where the time goes.
+
+The output is the most useful thing to put in a bug report. It does not contain your key.
 
 ## Before you use it on private code
 
