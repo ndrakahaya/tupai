@@ -10,7 +10,7 @@ import pytest
 
 from tupai.api import ApiError, ChatClient, Reply, ToolCall, Usage, _Assembler, advice
 from tupai.providers import PRESETS, Provider
-from tupai.scripted import ScriptedApi, Step
+from tupai.scripted import LocalServer, ScriptedApi, Step
 
 BODY: dict[str, Any] = {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
 
@@ -105,6 +105,14 @@ def test_a_malformed_tool_call_is_sampled_again_but_never_run():
     assert reply.tool_calls == []
 
 
+def test_the_local_server_starts_without_asking_the_network_who_it_is(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr("socket.getfqdn", lambda name="": pytest.fail("slow lookup"))
+    with ScriptedApi([Step(text="ok")]) as api:
+        assert client(api).stream(BODY).content == "ok"
+
+
 def test_unreachable_provider_is_a_network_error():
     provider = Provider("test", "http://127.0.0.1:9")
     with pytest.raises(ApiError) as caught:
@@ -126,7 +134,7 @@ def test_never_follows_a_redirect_with_the_key():
         def log_message(self, format: str, *args: Any) -> None:
             pass
 
-    server = http.server.HTTPServer(("127.0.0.1", 0), Thief)
+    server = LocalServer(("127.0.0.1", 0), Thief)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     provider = Provider("test", f"http://127.0.0.1:{server.server_address[1]}")
     with pytest.raises(ApiError, match="redirected"):

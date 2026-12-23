@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable
 from contextlib import suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 from typing import Any
 
 CACHE_BLOCK = 64
@@ -57,7 +58,7 @@ class ScriptedApi:
         class Handler(_Handler):
             owner = api
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = LocalServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
 
     @property
@@ -87,6 +88,13 @@ class ScriptedApi:
     def call_id(self) -> str:
         self._calls += 1
         return f"call_{self._calls:032x}"
+
+
+class LocalServer(ThreadingHTTPServer):
+    def server_bind(self) -> None:
+        # The standard version looks up this machine's name, which can take half a minute on a Mac.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
 
 
 class _Handler(BaseHTTPRequestHandler):
