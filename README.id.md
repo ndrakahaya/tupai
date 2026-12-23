@@ -93,8 +93,9 @@ hanya di container atau salinan proyek yang boleh rusak. Rinciannya di [SECURITY
 
 ## Status
 
-Ini versi 0.1 dan masih baru. Belum ada hasil benchmark dengan model sungguhan. Mulailah dengan
-`tupai doctor`, dan kalau ada yang gagal, silakan
-[buka issue](https://github.com/ndrakahaya/tupai/issues), boleh dalam bahasa Indonesia.
+Ini versi 0.1 dan masih baru. tupai sudah dites dengan server tiruan, tetapi belum dengan penyedia
+sungguhan, dan belum ada hasil benchmark. Mulailah dengan `tupai doctor`, lalu silakan
+[buka issue](https://github.com/ndrakahaya/tupai/issues) dengan hasilnya, boleh dalam bahasa
+Indonesia.
 
 Lisensi MIT. tupai adalah proyek independen dan tidak berafiliasi dengan Malibu atau DeepSeek.
