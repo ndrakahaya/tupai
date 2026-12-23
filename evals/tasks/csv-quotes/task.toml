@@ -1,2 +1,2 @@
 about = "A bug report without a test, and a caller that must keep working"
-prompt = "Users say our CSV export shifts columns when a customer name contains a comma, for example `Winata, Indra`. Fix the export."
+prompt = "Users say our CSV export shifts columns when a customer name contains a comma, for example `Hartono, Budi`. Fix the export."

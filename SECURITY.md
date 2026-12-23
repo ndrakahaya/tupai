@@ -2,9 +2,11 @@
 
 ## Reporting a problem
 
-Please use **Report a vulnerability** on the
-[Security tab](https://github.com/ndrakahaya/tupai/security) instead of a public issue. Say what an
-attacker controls, what they gain, and how to reproduce it. A failing test is ideal.
+Please do not put details in a public issue. Use **Report a vulnerability** on the
+[Security tab](https://github.com/ndrakahaya/tupai/security) if it is there. Otherwise open an issue
+that says only that you found something, and we will agree on a private channel.
+
+Say what an attacker controls, what they gain, and how to reproduce it. A failing test is ideal.
 
 ## What tupai defends against
 

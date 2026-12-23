@@ -48,10 +48,10 @@ fall more often than the big ones. tupai is built around those two facts.
 ### It hoards cache hits
 
 Providers charge much less for the part of a prompt they have already seen. For DeepSeek V4.1 Flash
-1214 on Malibu it is about 50 times less. The discount ends at the first byte that changed, so tupai
-does not change any: the system prompt and the tool list are fixed when a session starts, history
-only grows at the end, and every step carries the same conversation tag so that it can reach the
-same warm cache.
+1214 on Malibu it is about 50 times less, as of December 2026. The discount ends at the first byte
+that changed, so tupai does not change any: the system prompt and the tool list are fixed when a
+session starts, history only grows at the end, and every step carries the same conversation tag so
+that it can reach the same warm cache.
 
 Sending less text is not the same as paying less. Here is one 60-step session, priced three ways:
 
@@ -116,8 +116,8 @@ The mode decides what happens without asking. Set it with `--mode`, or `/mode` i
 | `edit` | yes | yes | asks |
 | `auto` | yes | yes | yes, but asks before risky ones |
 
-`--max-cost 0.10` stops a task at ten cents. tupai follows your project's `AGENTS.md`, can use MCP
-servers, and has its interface in English and Indonesian.
+`--max-cost 0.10` stops at ten cents, as long as tupai knows the model's price. It follows your
+project's `AGENTS.md`, can use MCP servers, and has its interface in English and Indonesian.
 [All settings](docs/configuration.md)
 
 ## Safety
