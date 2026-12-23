@@ -1,9 +1,8 @@
 name: macOS
 
-# Apart from the main workflow, because macOS runners can take long to become free.
+# Started by hand. GitHub often has no macOS runner free, and then marks the run as failed
+# without running anything.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

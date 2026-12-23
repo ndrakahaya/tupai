@@ -136,9 +136,9 @@ checkouts. [SECURITY.md](SECURITY.md) lists the known gaps.
 ## Status
 
 This is version 0.1, and it is new. The tests drive the whole agent against a local server that
-speaks the same protocol, on Linux and macOS. It has not been tried with every provider, so start
-with `tupai doctor`, and please [open an issue](https://github.com/ndrakahaya/tupai/issues) with its
-output if something fails.
+speaks the same protocol. They run on Linux with every change, and on macOS from time to time. No
+provider has been tested thoroughly yet, so start with `tupai doctor`, and please
+[open an issue](https://github.com/ndrakahaya/tupai/issues) with its output if something fails.
 
 There are no benchmark results yet. [Eight evaluation tasks](evals/README.md) are ready to run,
 among them a file with planted instructions and a password lying around. Next up:
