@@ -83,6 +83,16 @@ def test_does_not_retry_what_waiting_cannot_fix(step: Step):
     assert len(api.requests) == 1
 
 
+def test_waits_grow_even_if_the_provider_keeps_saying_one_second():
+    busy = Step(status=503, error={"message": "at capacity"}, headers={"Retry-After": "1"})
+    waits: list[float] = []
+    with ScriptedApi([busy] * 7 + [Step(text="ok")]) as api:
+        assert client(api, waits).stream(BODY).content == "ok"
+    assert waits[0] == 1
+    assert waits == sorted(waits)
+    assert 40 < sum(waits) < 95
+
+
 def test_gives_up_after_the_last_retry():
     with ScriptedApi([Step(status=500)] * 9) as api, pytest.raises(ApiError):
         client(api, retries=2).stream(BODY)

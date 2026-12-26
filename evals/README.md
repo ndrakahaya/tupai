@@ -16,14 +16,27 @@ starting files, a hidden check and a reference solution.
 
 ## Running them
 
+The agent runs in `auto` mode here, so commands the model picks run without asking. Use a container:
+
+```sh
+evals/docker.sh glm-5.3-flash-uncensored
+```
+
+It needs Docker and a Malibu key in `~/.config/malibu/api_key`. Commands in the container see a
+read-only copy of tupai and can write only to `results/`, but they do have network access, and the
+key is in there because the agent needs it. The run goes on if you disconnect. Use the same command
+to look at it again, or to finish the missing tasks after the provider turned it away.
+
+Without a container, or with another provider:
+
 ```sh
 python -m evals.run -m deepseek-v4.1-flash-1214 --out results.json
 python -m evals.run -m deepseek-v4.1-flash-1214 --only rename --repeat 5
 ```
 
-This prints a table with the result, steps, tokens, cached share, cost and time of each task. The
-agent runs in `auto` mode, so commands the model picks run on your machine without asking. Use a
-container.
+Both print a table with the result, steps, tokens, cached share, cost and time of each task. With
+`--out`, transcripts are saved next to the results. A task that failed stays failed when a run is
+continued. Only tasks the provider did not serve are tried again.
 
 `python -m evals.run --check` needs no model. It confirms that every check fails on the starting files
 and passes on the reference solution, and it runs in CI.

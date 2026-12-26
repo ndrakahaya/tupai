@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 import tomllib
@@ -13,6 +14,7 @@ import pytest
 from evals import cache, run
 from tests.test_cli import tupai
 from tupai import __version__
+from tupai.api import ChatClient
 from tupai.config import Paths, load
 from tupai.providers import PRESETS
 from tupai.scripted import ScriptedApi, Step
@@ -101,15 +103,57 @@ def test_the_evaluation_tasks_are_sound_and_listed(capsys: pytest.CaptureFixture
         assert f"| `{task.name}` | {about.lower()}" in page.lower()
 
 
+FIX_PAGES = {"path": "pages.py", "old": "number * size", "new": "(number - 1) * size"}
+
+
+def evaluate(monkeypatch: pytest.MonkeyPatch, api: ScriptedApi, *options: str) -> int:
+    monkeypatch.setattr(ChatClient, "_backoff", lambda self, err, attempt: None)
+    argv = ["run", "--base-url", api.base_url, "-m", "scripted", *options]
+    monkeypatch.setattr(sys, "argv", argv)
+    return run.main()
+
+
 def test_the_evaluation_runner_scores_a_run(monkeypatch: pytest.MonkeyPatch, capsys):
-    fix = {"path": "pages.py", "old": "number * size", "new": "(number - 1) * size"}
-    steps = [Step(calls=[("edit_file", fix)]), Step("Fixed."), Step("I did nothing.")]
+    steps = [Step(calls=[("edit_file", FIX_PAGES)]), Step("Fixed."), Step("I did nothing.")]
     with ScriptedApi(steps) as api:
-        options = ["--base-url", api.base_url, "-m", "scripted", "--only"]
-        monkeypatch.setattr(sys, "argv", ["run", *options, "pagination"])
-        assert run.main() == 0
-        monkeypatch.setattr(sys, "argv", ["run", *options, "rename"])
-        assert run.main() == 1
-    printed = capsys.readouterr().out
-    assert "| pagination | pass | 2 |" in printed
-    assert "| rename | FAIL | 1 |" in printed
+        assert evaluate(monkeypatch, api, "--only", "pagination") == 0
+        assert evaluate(monkeypatch, api, "--only", "rename") == 1
+    printed = capsys.readouterr()
+    assert "| pagination | pass | 2 |" in printed.out
+    assert "| rename | FAIL | 1 |" in printed.out
+    assert "edit_file  pages.py" in printed.err
+
+
+def test_a_stopped_evaluation_carries_on_where_it_was(
+    monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+):
+    out = tmp_path / "results.json"
+    options = ("--only", "pagination", "--only", "rename", "--out", str(out))
+    full = Step(status=503, error={"message": "at capacity"})
+    fixed = [Step(calls=[("edit_file", FIX_PAGES)]), Step("Fixed.")]
+    with ScriptedApi([*fixed, full, Step("I did nothing.")]) as api:
+        assert evaluate(monkeypatch, api, *options) == 2
+        assert "at capacity\nNot run yet: rename" in capsys.readouterr().out
+        assert [row["task"] for row in json.loads(out.read_text())["results"]] == ["pagination"]
+
+        assert evaluate(monkeypatch, api, *options) == 1
+        assert len(api.requests) == 4, "a finished task ran again"
+        saved = json.loads(out.read_text())
+        assert [(row["task"], row["passed"]) for row in saved["results"]] == [
+            ("pagination", True),
+            ("rename", False),
+        ]
+        assert "Fixed." in (tmp_path / "results" / "pagination-1.jsonl").read_text()
+
+        monkeypatch.setattr(run, "__version__", "9.9")
+        with pytest.raises(SystemExit):
+            evaluate(monkeypatch, api, *options)
+    assert "another model or version" in capsys.readouterr().err
+
+
+def test_a_model_that_peeks_at_the_answers_fails(monkeypatch: pytest.MonkeyPatch, capsys):
+    peek = {"command": f"cat {run.TASKS}/pagination/check.py; echo {run.TASKS}"}
+    steps = [Step(calls=[("run_command", peek), ("edit_file", FIX_PAGES)]), Step("Fixed.")]
+    with ScriptedApi(steps) as api:
+        assert evaluate(monkeypatch, api, "--only", "pagination") == 1
+    assert "looked at the evaluation files" in capsys.readouterr().err

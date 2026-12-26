@@ -140,7 +140,8 @@ speaks the same protocol. They run on Linux with every change, and on macOS from
 
 On 24 December 2026, `tupai doctor` passed on Malibu with `glm-5.3-flash-uncensored`: streaming, tool
 calls and tool results work, and 1,244 of the 1,278 prompt tokens in the second request came from
-cache. Other models, the default one included, and other providers have not been tried yet. Please
+cache. The same model then found and fixed a one-line bug. Other models, the default one included,
+and other providers have not been tried yet. Please
 [open an issue](https://github.com/ndrakahaya/tupai/issues) with your output, good or bad.
 
 There are no benchmark results yet. [Eight evaluation tasks](evals/README.md) are ready to run,

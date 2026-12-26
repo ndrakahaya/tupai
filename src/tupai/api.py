@@ -124,7 +124,7 @@ class ChatClient:
         api_key: str = "",
         *,
         timeout: float = 180.0,
-        retries: int = 5,
+        retries: int = 8,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.provider = provider
@@ -186,9 +186,12 @@ class ChatClient:
         resample = err.code.startswith("malformed_tool_call") and attempt <= 2
         if not (err.retryable or resample) or attempt > self.retries:
             return None
-        if err.retry_after is not None:
-            return err.retry_after if err.retry_after <= LONGEST_WAIT else None
-        return float(min(30.0, 2.0 ** (attempt - 1)) * random.uniform(0.6, 1.0))
+        if err.retry_after is not None and err.retry_after > LONGEST_WAIT:
+            return None
+        # A provider that keeps saying "in a second" is busier than it thinks, so the wait still
+        # grows, and Retry-After only sets the least it can be.
+        growing = min(30.0, 2.0 ** (attempt - 1)) * random.uniform(0.6, 1.0)
+        return max(err.retry_after or 0.0, growing)
 
     def _open(
         self,

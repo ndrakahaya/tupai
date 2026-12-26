@@ -159,7 +159,7 @@ def test_doctor_passes_a_working_provider_and_fails_a_broken_one(project: Path):
     with ScriptedApi(good) as api:
         done = tupai("doctor", "--base-url", api.base_url, "-m", "scripted", cwd=project)
     assert done.returncode == 0, done.stdout
-    assert "– Busy          no provider is free; trying again in 0s" in done.stdout
+    assert "– Busy          no provider is free; trying again in 1s" in done.stdout
     assert "✓ Tool calls    add(" in done.stdout
     assert re.search(r"✓ Tool results  read back correctly, first token after \d", done.stdout)
     assert "✓ Prompt cache" in done.stdout

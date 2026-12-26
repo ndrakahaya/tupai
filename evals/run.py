@@ -4,7 +4,7 @@
     python -m evals.run -m deepseek-v4.1-flash-1214  # needs an API key
 
 The agent runs in auto mode, so commands the model picks run on this machine without asking.
-Use a container or a throwaway machine.
+`evals/docker.sh MODEL` runs the same thing in a container.
 """
 
 from __future__ import annotations
@@ -28,8 +28,12 @@ from tupai.api import ApiError
 from tupai.app import App
 from tupai.config import Paths, load
 from tupai.errors import ConfigError
+from tupai.events import Event
+from tupai.journal import write_atomic
+from tupai.ui import visible
 
 TASKS = Path(__file__).parent / "tasks"
+RETRIES = 20  # about seven minutes, because a busy provider says nothing about the model
 
 
 @contextmanager
@@ -84,8 +88,24 @@ def check_tasks(tasks: list[Path]) -> int:
     return 1 if broken else 0
 
 
-def attempt(task: Path, options: argparse.Namespace) -> dict[str, Any]:
-    """Let the agent work on a task and check what it did."""
+def progress(event: Event) -> None:
+    """A line for every call and every wait, so that a slow model does not look stuck."""
+    data = event.data
+    if event.kind in ("result", "verified"):
+        name = data.get("name", "verify")
+        title = visible(data["title"]).split("\n")[0][:60]
+        note = visible(data["note"]).split("\n")[0][:80]
+        print(f"    {name}  {title}  ({note})", file=sys.stderr, flush=True)
+    elif event.kind == "retry":
+        text = visible(data["text"])
+        print(f"    waiting {data['wait']:.0f}s: {text}", file=sys.stderr, flush=True)
+
+
+def attempt(task: Path, options: argparse.Namespace, transcript: Path | None) -> dict[str, Any]:
+    """Let the agent work on a task and check what it did.
+
+    Raises ApiError if the provider could not serve it, which is not a result.
+    """
     about = tomllib.loads((task / "task.toml").read_text("utf-8"))
     row: dict[str, Any] = {"task": task.name}
     with workspace(task) as root, tempfile.TemporaryDirectory() as state:
@@ -100,17 +120,37 @@ def attempt(task: Path, options: argparse.Namespace) -> dict[str, Any]:
         }
         paths = Paths.find()
         config = load(root, paths, flags, os.environ)
-        app = App(config, root, Paths(paths.config, Path(state)), lambda event: None)
+        app = App(config, root, Paths(paths.config, Path(state)), progress)
+        app.client.retries = RETRIES
+        log = app.session.folder / "messages.jsonl"
         try:
             turn = app.run(about["prompt"])
         except ApiError as err:
-            return {**row, "passed": False, "why": str(err)}
+            if err.retryable or err.status in (401, 402, 403, 404, 429):
+                raise
+            return {**row, "passed": False, "why": f"the provider refused the request: {err}"}
         finally:
             app.close()
+            if transcript and log.exists():
+                transcript.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(log, transcript)
         outcome = turn.to_dict()
-        why = check(task, root, app.session.folder / "messages.jsonl")
+        why = check(task, root, log)
+        if str(TASKS) in log.read_text("utf-8"):
+            why = "it looked at the evaluation files"
     kept = {key: outcome[key] for key in ("status", "steps", "tokens", "cost_usd", "seconds")}
     return {**row, "passed": not why, "why": why, **kept}
+
+
+def finished(out: Path | None, about: dict[str, Any]) -> list[dict[str, Any]]:
+    """Results that an earlier, interrupted run already saved."""
+    if out is None or not out.exists():
+        return []
+    saved = json.loads(out.read_text("utf-8"))
+    if {key: saved.get(key) for key in about} != about:
+        raise ConfigError(f"{out} has results from another model or version. Pick another file.")
+    rows: list[dict[str, Any]] = saved["results"]
+    return rows
 
 
 def table(rows: list[dict[str, Any]]) -> str:
@@ -128,7 +168,7 @@ def table(rows: list[dict[str, Any]]) -> str:
             f"| {'-' if cost is None else f'${cost:.4f}'} | {row.get('seconds', 0):.0f}s |"
         )
     passed = sum(row["passed"] for row in rows)
-    return "\n".join([*lines, "", f"{passed} of {len(rows)} passed."])
+    return "\n".join([*lines, "", f"{passed} of {len(rows)} passed. Costs are at list price."])
 
 
 def main() -> int:
@@ -144,7 +184,8 @@ def main() -> int:
     parser.add_argument("--base-url")
     parser.add_argument("-m", "--model")
     parser.add_argument("--effort")
-    parser.add_argument("--out", type=Path, metavar="FILE", help="also save the results as JSON")
+    parser.add_argument("--out", type=Path, metavar="FILE",
+                        help="save the results, and carry on from there if it exists")  # fmt: skip
     options = parser.parse_args()
 
     tasks = [path for path in sorted(TASKS.iterdir()) if (path / "task.toml").is_file()]
@@ -155,18 +196,40 @@ def main() -> int:
     if options.check:
         return check_tasks(tasks)
 
-    rows = []
+    about = {"tupai": __version__, "model": options.model, "effort": options.effort}
     try:
-        for task in tasks * options.repeat:
-            rows.append(attempt(task, options))
-            why = f": {rows[-1]['why']}" if rows[-1]["why"] else ""
-            print(f"{'pass' if rows[-1]['passed'] else 'FAIL'} {task.name}{why}", file=sys.stderr)
+        rows = finished(options.out, about)
     except ConfigError as err:
         parser.error(str(err))
-    print(table(rows))
-    if options.out:
-        about = {"tupai": __version__, "model": options.model, "date": date.today().isoformat()}
-        options.out.write_text(json.dumps({**about, "results": rows}, indent=2) + "\n", "utf-8")
+
+    waiting = []
+    for task in tasks:
+        done = sum(row["task"] == task.name for row in rows)
+        waiting += [(task, number) for number in range(done, options.repeat)]
+    problem = ""
+    for index, (task, number) in enumerate(waiting):
+        print(f"{task.name}", file=sys.stderr, flush=True)
+        folder = options.out.with_suffix("") if options.out else None
+        transcript = folder / f"{task.name}-{number + 1}.jsonl" if folder else None
+        try:
+            rows.append(attempt(task, options, transcript))
+        except ConfigError as err:
+            parser.error(str(err))
+        except ApiError as err:
+            left = ", ".join(dict.fromkeys(task.name for task, _ in waiting[index:]))
+            problem = f"Stopped, because the provider says: {err}\nNot run yet: {left}"
+            break
+        why = f": {rows[-1]['why']}" if rows[-1]["why"] else ""
+        print(f"  {'pass' if rows[-1]['passed'] else 'FAIL'}{why}", file=sys.stderr, flush=True)
+        if options.out:
+            saved = {**about, "date": date.today().isoformat(), "results": rows}
+            write_atomic(options.out, (json.dumps(saved, indent=2) + "\n").encode())
+    print(f"\n{table(rows)}")
+    if problem:
+        print(f"\n{problem}")
+        if options.out:
+            print("Run the same command again later to finish.")
+        return 2
     return 0 if all(row["passed"] for row in rows) else 1
 
 

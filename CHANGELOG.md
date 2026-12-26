@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 (2026-12-26)
+
+- More patience with busy providers: eight tries instead of five, and the waits grow even if the
+  provider keeps asking for one second
+- `evals/docker.sh` runs the evaluation tasks in a container and survives a lost connection
+- Evaluation runs save each result as it comes and can be continued. A provider that is full or out
+  of quota no longer counts as a failed task
+- First edit with a live model: `glm-5.3-flash-uncensored` on Malibu
+
 ## 0.1.1 (2026-12-24)
 
 - Fixed: Malibu keys with a dash or an underscore in them were not blanked when they appeared in a

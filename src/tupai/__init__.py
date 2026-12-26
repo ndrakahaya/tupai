@@ -1,3 +1,3 @@
 """tupai: a small, cache-first coding agent for the terminal."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
