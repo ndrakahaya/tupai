@@ -155,7 +155,7 @@ def test_models_lists_prices(project: Path, tmp_path: Path):
 
 def test_doctor_passes_a_working_provider_and_fails_a_broken_one(project: Path):
     busy = Step(status=503, error={"message": "no provider is free"}, headers={"Retry-After": "0"})
-    good = [busy, Step(calls=[("add", {"a": 1234, "b": 4321})]), Step("The sum is 5,555.")]
+    good = [busy, busy, Step(calls=[("add", {"a": 1234, "b": 4321})]), Step("The sum is 5,555.")]
     with ScriptedApi(good) as api:
         done = tupai("doctor", "--base-url", api.base_url, "-m", "scripted", cwd=project)
     assert done.returncode == 0, done.stdout

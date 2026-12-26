@@ -46,7 +46,7 @@ def examine(config: Config, paths: Paths, report: Report) -> bool:
     report(True, "API key", f"found for {provider.name}" if config.api_key else "none, none needed")
 
     try:
-        client = ChatClient(provider, config.api_key, retries=1)
+        client = ChatClient(provider, config.api_key, retries=4)
     except ValueError as err:
         report(False, "Address", str(err))
         return False

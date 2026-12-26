@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-12-27)
+
+- First evaluation results with a live model: 7 of 8 tasks with `glm-5.3-flash-uncensored` on Malibu
+- `tupai doctor` tries a busy provider five times instead of twice
+
 ## 0.1.2 (2026-12-26)
 
 - More patience with busy providers: eight tries instead of five, and the waits grow even if the

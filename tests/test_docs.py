@@ -131,13 +131,15 @@ def test_a_stopped_evaluation_carries_on_where_it_was(
     options = ("--only", "pagination", "--only", "rename", "--out", str(out))
     full = Step(status=503, error={"message": "at capacity"})
     fixed = [Step(calls=[("edit_file", FIX_PAGES)]), Step("Fixed.")]
-    with ScriptedApi([*fixed, full, Step("I did nothing.")]) as api:
+    with ScriptedApi([full, *fixed, full, Step("I did nothing.")]) as api:
+        assert evaluate(monkeypatch, api, *options) == 2
+        assert "| Task |" not in capsys.readouterr().out, "a table without results"
         assert evaluate(monkeypatch, api, *options) == 2
         assert "at capacity\nNot run yet: rename" in capsys.readouterr().out
         assert [row["task"] for row in json.loads(out.read_text())["results"]] == ["pagination"]
 
         assert evaluate(monkeypatch, api, *options) == 1
-        assert len(api.requests) == 4, "a finished task ran again"
+        assert len(api.requests) == 5, "a finished task ran again"
         saved = json.loads(out.read_text())
         assert [(row["task"], row["passed"]) for row in saved["results"]] == [
             ("pagination", True),

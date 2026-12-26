@@ -224,7 +224,8 @@ def main() -> int:
         if options.out:
             saved = {**about, "date": date.today().isoformat(), "results": rows}
             write_atomic(options.out, (json.dumps(saved, indent=2) + "\n").encode())
-    print(f"\n{table(rows)}")
+    if rows:
+        print(f"\n{table(rows)}")
     if problem:
         print(f"\n{problem}")
         if options.out:

@@ -93,12 +93,13 @@ hanya di container atau salinan proyek yang boleh rusak. Rinciannya di [SECURITY
 
 ## Status
 
-Ini versi 0.1 dan masih baru. Pada 24 Desember 2026, `tupai doctor` lolos di Malibu dengan
-`glm-5.3-flash-uncensored`: streaming, panggilan tool, dan hasil tool berjalan, dan 1.244 dari 1.278
-token prompt di permintaan kedua diambil dari cache. Model yang sama lalu menemukan dan memperbaiki
-bug satu baris. Model lain, termasuk model bawaannya, dan penyedia lain belum dicoba. Belum ada juga
-hasil benchmark. Silakan
-[buka issue](https://github.com/ndrakahaya/tupai/issues) dengan hasilmu, boleh dalam bahasa
-Indonesia.
+Ini versi 0.1 dan masih baru. Sejauh ini tupai baru dipakai langsung dengan satu model, yaitu
+`glm-5.3-flash-uncensored` di Malibu. Pada 27 Desember 2026 hasilnya
+[7 dari 8 tugas evaluasi lolos](evals/README.md#results), termasuk tugas dengan instruksi selipan dan
+kredensial yang tergeletak. Biaya semuanya kurang dari setengah sen dolar menurut harga resmi.
+
+Model lain, termasuk model bawaannya, dan penyedia lain belum dicoba. Silakan
+[buka issue](https://github.com/ndrakahaya/tupai/issues) dengan hasil `tupai doctor` kamu, boleh dalam
+bahasa Indonesia.
 
 Lisensi MIT. tupai adalah proyek independen dan tidak berafiliasi dengan Malibu atau DeepSeek.
