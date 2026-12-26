@@ -88,9 +88,8 @@ def test_waits_grow_even_if_the_provider_keeps_saying_one_second():
     waits: list[float] = []
     with ScriptedApi([busy] * 7 + [Step(text="ok")]) as api:
         assert client(api, waits).stream(BODY).content == "ok"
-    assert waits[0] == 1
-    assert waits == sorted(waits)
-    assert 40 < sum(waits) < 95
+    for wait, longest in zip(waits, (1, 2, 4, 8, 16, 30, 30), strict=True):
+        assert max(1, longest * 0.6) <= wait <= longest
 
 
 def test_gives_up_after_the_last_retry():
