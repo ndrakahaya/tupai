@@ -28,6 +28,7 @@ from .policy import MODES
 from .providers import DEFAULT_PROVIDER, PRESETS, Provider
 from .session import SessionStore
 from .ui import BOLD, CYAN, DIM, GREEN, RED, YELLOW, JsonLines, Terminal, visible
+from .workspace import known_secrets
 
 DONE, FAILED, USAGE, UNFINISHED, INTERRUPTED = 0, 1, 2, 3, 130
 MAX_PIPED = 400_000
@@ -144,7 +145,7 @@ def _chat(args: list[str]) -> int:
 
     task = " ".join(options.task)
     if not sys.stdin.isatty():
-        task = _with_piped(task)
+        task = _with_piped(task, known_secrets(root, Path.home(), os.environ, [config.api_key]))
     scripted = options.print or options.json
     interactive = sys.stdin.isatty() and sys.stdout.isatty() and not scripted
     if not task and not interactive:
@@ -282,11 +283,11 @@ def _require_price(app: App) -> None:
     )
 
 
-def _with_piped(task: str) -> str:
+def _with_piped(task: str, known: set[str]) -> str:
     piped = sys.stdin.read(MAX_PIPED + 1).strip()
     if len(piped) > MAX_PIPED:
         piped = piped[:MAX_PIPED] + "\n[cut: the input is longer than tupai reads]"
-    piped = redact(piped)
+    piped = redact(piped, known)
     if task and piped:
         return f"{task}\n\n<stdin>\n{piped}\n</stdin>"
     return task or piped

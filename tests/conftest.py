@@ -18,6 +18,7 @@ from tupai.scripted import Script, ScriptedApi, Step
 def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
     """No test may read the developer's own settings, keys or sessions."""
     monkeypatch.setenv("TUPAI_HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("user")))
     for name in ("TUPAI_MODEL", "TUPAI_PROVIDER", "TUPAI_API_KEY", "MALIBU_API_KEY", "NO_COLOR"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LANG", "en_US.UTF-8")

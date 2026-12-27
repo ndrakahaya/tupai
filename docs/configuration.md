@@ -13,7 +13,7 @@ lang = "id"                          # en or id; follows your system by default
 
 allow = ["pytest", "npm test"]       # plain commands that run without asking
 protect = ["migrations/*", "*.lock"] # files tupai must leave alone
-pass_env = ["GITHUB_TOKEN"]          # credentials that commands may see
+pass_env = ["GITHUB_TOKEN"]          # credentials commands may use; the model never sees them
 
 max_steps = 100                      # model calls per task
 max_cost = 0.50                      # dollars per session; needs a known price

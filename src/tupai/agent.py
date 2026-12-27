@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import time
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from .api import ApiError, ChatClient, Message, Reply, ToolCall, Usage
@@ -30,6 +32,7 @@ from .repair import leaked_calls, parse_arguments
 from .session import Session
 from .shell import Finished
 from .tools import Toolbox
+from .workspace import known_secrets
 
 DEFAULT_CONTEXT = 128_000
 # Models get slower and vaguer long before a million tokens, so compact earlier than they must.
@@ -104,6 +107,7 @@ class Agent:
         self._context_used = 0  # tokens in the last request and reply, as the provider counted
         self._uncounted = 0  # messages from this index on are not in that count
         self._broken: dict[str, str] = {}  # call id: why its arguments could not be read
+        self._secrets: set[str] = {config.api_key}  # values that must never reach the model
         self._repeats: Counter[str] = Counter()
         self._edited_since_check = False
 
@@ -114,6 +118,9 @@ class Agent:
         self.journal.begin()
         self._repeats.clear()
         self._edited_since_check = False
+        # Looked up every turn, because .env files change between turns.
+        root = self.session.root
+        self._secrets = known_secrets(root, Path.home(), os.environ, [self.config.api_key])
         self._prepare_history()
         self.session.add({"role": "user", "content": prompt})
         try:
@@ -141,7 +148,9 @@ class Agent:
 
     def _prepare_history(self) -> None:
         if not self.session.messages:
-            prompt = system_prompt(self.session.root, verify=self.config.verify)
+            prompt = system_prompt(
+                self.session.root, verify=self.config.verify, known=self._secrets
+            )
             self.session.add({"role": "system", "content": prompt})
         else:
             # A session that was killed mid-step can end with calls nobody answered.
@@ -327,7 +336,7 @@ class Agent:
             failure = {"id": call.id, "name": call.name, "title": title, "ok": False}
             self.emit(Event("result", {**failure, "note": str(err)}))
             # An error can quote the file it is about, so it is cleaned like any other result.
-            return redact(f"Error: {err}", [self.config.api_key])
+            return redact(f"Error: {err}", self._secrets)
         if action.request.kind == "edit":
             self._edited_since_check = True
             self._repeats.clear()  # the same failure after a new attempt is not going in circles
@@ -346,7 +355,7 @@ class Agent:
                 },
             )
         )
-        return self._fit(redact(result.text, [self.config.api_key]))
+        return self._fit(redact(result.text, self._secrets))
 
     def _fit(self, text: str) -> str:
         """Keep a result under the provider's size cap, whatever produced it."""
@@ -368,7 +377,7 @@ class Agent:
         if done.ok:
             return ""
         self._edited_since_check = True
-        output = redact(done.output, [self.config.api_key]) or "(no output)"
+        output = redact(done.output, self._secrets) or "(no output)"
         status = done.stopped or f"exit code {done.exit_code}"
         return (
             f"The check `{command}` failed with {status}:\n{output}\n\n"

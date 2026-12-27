@@ -17,7 +17,7 @@ a command. A project you cloned can be hostile. tupai assumes both.
 |---|---|
 | The model reads or writes files elsewhere | File tools resolve every path, links included, and refuse anything outside the project |
 | The model plants code that runs later | `.git` is off limits to the file tools |
-| Credentials end up in a prompt | `.env`, private keys and similar files are never opened. Key-shaped text is blanked in tool results, project instructions and piped input. Commands and MCP servers do not inherit variables that look like credentials |
+| Credentials end up in a prompt | The file tools never open `.env`, private keys and similar files. The values in those files, in your own credential files such as `~/.netrc` or `~/.aws/credentials`, and in variables named like credentials are blanked in everything the model sees, command output included, and so is text shaped like a known kind of key. Commands and MCP servers do not inherit variables that look like credentials |
 | A hostile project changes your settings | `.tupai.toml` can only protect files or suggest a check. The check runs after you approve that exact command, for that folder |
 | An approval prompt that lies | Control characters, invisible characters and text-direction marks are printed as visible escapes. A command is shown in full |
 | Your API key goes to the wrong server | Redirects are never followed, and a key is never sent over plain HTTP, except to your own machine or a private network |
@@ -34,8 +34,9 @@ in a file, the other leaves a password next to the code.
 - **The list of risky commands is a seat belt.** In `auto` mode tupai still asks before commands such
   as `sudo`, `rm -r`, `git push` or `curl … | sh`. A determined command can avoid the patterns. Use
   `auto` in a container or a checkout you can lose.
-- **Blanking works on known formats.** A password without a recognizable shape goes through if the
-  model finds it in an ordinary file.
+- **Blanking needs the exact text.** It catches the values it finds in credential files and text
+  shaped like a key. A secret that a command encodes or splits up, or one kept in an ordinary file,
+  can still reach the model.
 - **Undo covers edits by the file tools,** not changes made by commands.
 - **MCP servers are programs you chose to run.** tupai asks before each call but cannot check what a
   server does.

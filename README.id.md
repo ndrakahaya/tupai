@@ -83,8 +83,9 @@ meringkas percakapan sebelum sampai ke sana. [Semua yang dilakukan untuk Malibu]
 ## Keamanan
 
 - Tool file hanya bekerja di dalam folder proyek.
-- `.env`, kunci privat, dan sejenisnya tidak pernah dibuka. Teks yang mirip API key dihapus sebelum
-  dikirim, dan perintah tidak mewarisi token milikmu.
+- `.env`, kunci privat, dan sejenisnya tidak pernah dibuka. Isinya, dan teks yang mirip API key,
+  disensor dari semua yang dilihat model, termasuk output perintah. Perintah juga tidak mewarisi
+  token milikmu.
 - Proyek tidak bisa melonggarkan pengaturanmu.
 - Tidak ada telemetri.
 

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from fnmatch import fnmatch
 from pathlib import Path
 
-from .credentials import is_secret_file
+from .credentials import HOME_FILES, is_secret_file, secret_values, secret_variables
 from .errors import ToolError
 
 _SKIP = {
@@ -111,6 +111,43 @@ class Workspace:
     def _similar(self, path: Path) -> str:
         close = [name for name in self.files() if name.rsplit("/", 1)[-1] == path.name][:3]
         return f". Did you mean {', '.join(close)}?" if close else ""
+
+
+def known_secrets(
+    root: Path, home: Path, env: Mapping[str, str], extra: Iterable[str] = ()
+) -> set[str]:
+    """Every credential value tupai can find, so that none of them reaches the model.
+
+    That is the values in credential files in the project, ignored ones included, in the
+    person's own credential files, and in variables named like credentials.
+    """
+    values = {value for value in extra if value} | secret_variables(env)
+    for path in [*_secret_files(root), *(home / name for name in HOME_FILES)]:
+        values |= secret_values(_read_small(path))
+    return values
+
+
+def _secret_files(root: Path) -> list[Path]:
+    found: list[Path] = []
+    seen = 0
+    for folder, folders, files in os.walk(root):
+        folders[:] = [name for name in folders if name not in _SKIP]
+        here = Path(folder)
+        found += [
+            here / n for n in files if is_secret_file((here / n).relative_to(root).as_posix())
+        ]
+        seen += len(files)
+        if seen > MAX_WALK or len(found) > 200:
+            break
+    return found
+
+
+def _read_small(path: Path) -> str:
+    try:
+        data = path.read_bytes()[: 256 * 1024]
+    except OSError:
+        return ""
+    return "" if b"\0" in data[:8192] else data.decode("utf-8", "replace")
 
 
 def git(root: Path, *args: str) -> str | None:

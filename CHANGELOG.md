@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 (2026-12-27)
+
+- The values in `.env` and other credential files in the project, in your own credential files such
+  as `~/.netrc` or `~/.aws/credentials`, and in variables named like credentials are now blanked in
+  everything the model sees, command output included. A command that reads `.env` in a roundabout
+  way no longer shows its values to the model. Thanks to Deep (deeponailabs on X) for pointing out
+  the gap.
+
 ## 0.1.3 (2026-12-27)
 
 - First evaluation results with a live model: 7 of 8 tasks with `glm-5.3-flash-uncensored` on Malibu

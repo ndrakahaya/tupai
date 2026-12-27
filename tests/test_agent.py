@@ -249,6 +249,29 @@ def test_secrets_in_output_never_reach_the_provider(start, project: Path):
     assert "DEBUG = 1" in h.results()[0]
 
 
+def test_dotenv_values_never_reach_the_model_even_through_a_shell_command(start, project: Path):
+    (project / ".env").write_text("MAIL_PASSWORD=maple-77-lantern\nHOST=localhost\n")
+    (project / "app.py").write_text("import os\nHOST = 'localhost'\n")
+    sneaky = """python3 -c "print(open('.e' + 'nv').read())" """
+    looks = [("run_command", {"command": sneaky}), read("app.py")]
+    h = start(
+        [
+            Step(calls=looks),
+            Step("Read it."),
+            Step(calls=[("run_command", {"command": sneaky})]),
+            Step("ok"),
+        ]
+    )
+    h.run()
+    assert "maple-77-lantern" not in json.dumps(h.api.requests)
+    assert "MAIL_PASSWORD=[redacted by tupai]" in h.results()[0]
+    assert "HOST = 'localhost'" in h.results()[1], "a plain setting was blanked"
+
+    (project / ".env").write_text("MAIL_PASSWORD=birch-12-meadow\n")
+    h.run("again")
+    assert "birch-12-meadow" not in json.dumps(h.api.requests), "a changed .env was not picked up"
+
+
 def test_interrupting_keeps_the_history_usable(start, monkeypatch: pytest.MonkeyPatch):
     h = start([Step(calls=[read(), read("notes.txt")]), Step("Welcome back.")])
     prepare = h.app.agent.toolbox.prepare

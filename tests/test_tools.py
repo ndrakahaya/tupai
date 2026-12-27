@@ -7,11 +7,18 @@ from typing import Any
 
 import pytest
 
-from tupai.credentials import MARK, clean_env, is_secret_file, redact
+from tupai.credentials import (
+    MARK,
+    clean_env,
+    is_secret_file,
+    redact,
+    secret_values,
+    secret_variables,
+)
 from tupai.errors import ToolError
 from tupai.journal import Journal
 from tupai.tools import CommandTool, FileTools, Result, Toolbox
-from tupai.workspace import Workspace
+from tupai.workspace import Workspace, known_secrets
 
 
 @pytest.fixture
@@ -242,3 +249,82 @@ def test_redaction():
         "mp_total_number_of_items_2 mp_every_single_row_that_has_not_been_counted_yet_2 "
     )
     assert redact(ordinary, known=[""]) == ordinary
+
+
+DOTENV = """# settings
+MAIL_PASSWORD=maple-77-lantern
+DATABASE_URL=postgres://orders:walnut-41-harbor@db/orders
+export STRIPE_KEY="sk_live_abc123DEF456"
+REDIS_URL=redis://:s3cretpass@cache:6379  # local cache
+PASSPHRASE='correct horse battery staple'
+HOST=localhost
+NODE_ENV=production
+PORT=8000
+API_BASE=https://api.example.com
+SECRET_WORD=password
+TEMPLATE=${OTHER_TOKEN}
+"""
+
+
+def test_values_worth_hiding_are_found_in_a_dotenv_file():
+    assert secret_values(DOTENV) == {
+        "maple-77-lantern",
+        "postgres://orders:walnut-41-harbor@db/orders",
+        "postgres://orders:walnut-41-harbor@",
+        "walnut-41-harbor",
+        "sk_live_abc123DEF456",
+        "redis://:s3cretpass@cache:6379",
+        "redis://:s3cretpass@",
+        "s3cretpass",
+        "correct horse battery staple",
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("//registry.npmjs.org/:_authToken=npm_abcdefghij0123456789\n", "npm_abcdefghij0123456789"),
+        ('{"auths": {"ghcr.io": {\n  "auth": "dXNlcjpzM2NyZXRwYXNz",\n}}}', "dXNlcjpzM2NyZXRwYXNz"),
+        ("machine api.example.com login me password hunter2hunter2\n", "hunter2hunter2"),
+        ("[default]\naws_secret_access_key = wJalrXUtnFEMI/K7MDENG\n", "wJalrXUtnFEMI/K7MDENG"),
+        ("users:\n- name: me\n  user:\n    token: eyJhbGciOiJSUzI1NiIs\n", "eyJhbGciOiJSUzI1NiIs"),
+        ("https://me:tok3n-for-git@github.com\n", "tok3n-for-git"),
+        ("mp_Ab3_xY-9kQAb3_xY-9kQAb3\n", "mp_Ab3_xY-9kQAb3_xY-9kQAb3"),
+        (
+            "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5v\n-----END",
+            "b3BlbnNzaC1rZXktdjEAAAAABG5v",
+        ),
+    ],
+    ids=["npmrc", "docker", "netrc", "aws", "kube", "git-credentials", "bare key", "private key"],
+)
+def test_values_worth_hiding_are_found_in_other_credential_files(text: str, value: str):
+    assert value in secret_values(text)
+
+
+def test_plain_settings_are_left_alone():
+    found = secret_values(DOTENV)
+    for harmless in ("localhost", "production", "8000", "https://api.example.com", "password"):
+        assert harmless not in found
+    assert secret_variables(
+        {"PATH": "/usr/bin", "DB_PASSWORD": "short", "GH_TOKEN": "gho_x1y2z3w4"}
+    ) == {"gho_x1y2z3w4"}
+
+
+def test_known_values_are_blanked_whole_and_longest_first():
+    known = {"walnut-41-harbor", "postgres://orders:walnut-41-harbor@db/orders", "x"}
+    text = "url=postgres://orders:walnut-41-harbor@db/orders pw=walnut-41-harbor x=1"
+    assert redact(text, known) == f"url={MARK} pw={MARK} x=1"
+
+
+def test_credential_values_are_collected_from_the_project_and_the_home_folder(tmp_path: Path):
+    root, home = tmp_path / "project", tmp_path / "home"
+    (root / "deploy").mkdir(parents=True)
+    (root / "node_modules" / "pkg").mkdir(parents=True)
+    (root / ".gitignore").write_text(".env\n")
+    (root / "deploy" / ".env.production").write_text("API_TOKEN=prod-t0ken-value\n")
+    (root / ".env.example").write_text("API_TOKEN=example-t0ken\n")
+    (root / "node_modules" / "pkg" / ".env").write_text("API_TOKEN=vendored-t0ken\n")
+    (home / ".aws").mkdir(parents=True)
+    (home / ".aws" / "credentials").write_text("aws_secret_access_key = home-s3cret-key\n")
+    found = known_secrets(root, home, {"NPM_TOKEN": "npm-t0ken-value"}, ["mp_given"])
+    assert found == {"prod-t0ken-value", "home-s3cret-key", "npm-t0ken-value", "mp_given"}

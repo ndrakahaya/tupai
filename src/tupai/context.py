@@ -47,7 +47,9 @@ specific about names, paths and commands. Leave out anything already finished th
 matters."""
 
 
-def system_prompt(root: Path, *, verify: str = "", today: date | None = None) -> str:
+def system_prompt(
+    root: Path, *, verify: str = "", today: date | None = None, known: Iterable[str] = ()
+) -> str:
     """The system prompt for a session. Built once, because any change would empty the cache."""
     facts = [
         f"Workspace: {root}",
@@ -60,15 +62,15 @@ def system_prompt(root: Path, *, verify: str = "", today: date | None = None) ->
         facts.append(f"After edits, `{verify}` runs by itself when you finish your turn.")
     parts = [SYSTEM, "\n".join(facts)]
     for name in INSTRUCTION_FILES:
-        if text := _instructions(root / name):
+        if text := _instructions(root / name, known):
             parts.append(f'<project_instructions file="{name}">\n{text}\n</project_instructions>')
             break
     return "\n\n".join(parts)
 
 
-def _instructions(path: Path) -> str:
+def _instructions(path: Path, known: Iterable[str]) -> str:
     try:
-        text = redact(path.read_text("utf-8", "replace")).strip()
+        text = redact(path.read_text("utf-8", "replace"), known).strip()
     except OSError:
         return ""
     if len(text) > MAX_INSTRUCTIONS:

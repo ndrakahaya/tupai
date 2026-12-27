@@ -123,8 +123,9 @@ project's `AGENTS.md`, can use MCP servers, and has its interface in English and
 ## Safety
 
 - File tools stay inside the project folder. They do not follow links out of it or touch `.git`.
-- `.env` files, private keys and the like are never opened. Strings that look like keys are blanked
-  in files, command output and piped input before they are sent. Commands do not inherit your tokens.
+- `.env` files, private keys and the like are never opened. Their values are blanked from anything
+  the model sees, command output included, and so are strings shaped like keys. Commands do not
+  inherit your tokens.
 - A project cannot loosen your settings. It can suggest a check, which you approve once. If the
   command changes, tupai asks again.
 - The approval prompt shows exactly what will run, with hidden characters made visible.
