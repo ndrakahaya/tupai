@@ -59,8 +59,9 @@ Two models on Malibu, on 27 December 2026, with tupai 0.1.2 and one run per task
 - In `line-endings`, 1214 changed the file with a `perl` command instead of the edit tool. That
   passes the check, but a change made by a command shows no diff and cannot be taken back with
   `tupai undo`.
-- The times are no speed comparison: most of GLM's went to waiting for a free model that was often
-  busy. 1214 is a paid model, and Malibu gave $5 of API credit for this run.
+- The times compare two routes as much as two models. GLM ran on Malibu's free pool of
+  community-hosted machines and took about 35 seconds per model call, against about 3 for 1214.
+  1214 is a paid model, and Malibu gave $5 of API credit for this run.
 - Costs are at list price, from Malibu's rate card.
 
 ### `deepseek-v4.1-flash-1214`
