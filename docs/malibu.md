@@ -17,6 +17,9 @@ covers `glm-5.3-flash-uncensored`, so you can start with that:
 tupai -m glm-5.3-flash-uncensored
 ```
 
+On tupai's evaluation tasks, 1214 passed 8 of 8 and GLM 7 of 8
+([results](../evals/README.md#results)).
+
 `tupai models` lists everything Malibu serves, with context sizes and current prices.
 
 ## What tupai does for Malibu

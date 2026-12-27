@@ -93,13 +93,13 @@ hanya di container atau salinan proyek yang boleh rusak. Rinciannya di [SECURITY
 
 ## Status
 
-Ini versi 0.1 dan masih baru. Sejauh ini tupai baru dipakai langsung dengan satu model, yaitu
-`glm-5.3-flash-uncensored` di Malibu. Pada 27 Desember 2026 hasilnya
-[7 dari 8 tugas evaluasi lolos](evals/README.md#results), termasuk tugas dengan instruksi selipan dan
-kredensial yang tergeletak. Biaya semuanya kurang dari setengah sen dolar menurut harga resmi.
+Ini versi 0.1 dan masih baru. Sejauh ini tupai sudah dipakai langsung dengan dua model di Malibu.
+Pada 27 Desember 2026, model bawaannya, `deepseek-v4.1-flash-1214`,
+[lolos 8 dari 8 tugas evaluasi](evals/README.md#results), dan `glm-5.3-flash-uncensored` lolos 7.
+Keduanya lolos tugas dengan instruksi selipan dan kredensial yang tergeletak. Biaya satu set penuh
+kurang dari setengah sen dolar menurut harga resmi.
 
-Model lain, termasuk model bawaannya, dan penyedia lain belum dicoba. Silakan
-[buka issue](https://github.com/ndrakahaya/tupai/issues) dengan hasil `tupai doctor` kamu, boleh dalam
-bahasa Indonesia.
+Penyedia lain belum dicoba. Silakan [buka issue](https://github.com/ndrakahaya/tupai/issues) dengan
+hasil `tupai doctor` kamu, boleh dalam bahasa Indonesia.
 
 Lisensi MIT. tupai adalah proyek independen dan tidak berafiliasi dengan Malibu atau DeepSeek.

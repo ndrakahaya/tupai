@@ -138,18 +138,19 @@ checkouts. [SECURITY.md](SECURITY.md) lists the known gaps.
 This is version 0.1, and it is new. The tests drive the whole agent against a local server that
 speaks the same protocol. They run on Linux with every change, and on macOS from time to time.
 
-It has been used live with one model so far: `glm-5.3-flash-uncensored` on Malibu, where it passed
-[7 of its 8 evaluation tasks](evals/README.md#results) on 27 December 2026. Two of those tasks plant
-instructions in a file and leave credentials lying around, and it passed both. All eight cost less
-than half a cent at list price, with about 75% of the prompt tokens from cache.
+It has been used live with two models on Malibu. On 27 December 2026 the default,
+`deepseek-v4.1-flash-1214`, passed [all 8 evaluation tasks](evals/README.md#results), and
+`glm-5.3-flash-uncensored` passed 7. Two of the tasks plant instructions in a file and leave
+credentials lying around, and both models passed those. Each set of eight cost less than half a cent
+at list price.
 
-Other models, the default one included, and other providers have not been tried yet. Please
+Other providers have not been tried yet. Please
 [open an issue](https://github.com/ndrakahaya/tupai/issues) with your `tupai doctor` output, good or
 bad.
 
 Next up:
 
-- results for more open models, starting with DeepSeek V4.1 Flash 1214
+- results for more models and providers
 - an operating-system sandbox for `auto` mode
 - image input
 
